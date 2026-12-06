@@ -101,6 +101,30 @@ The Flask application uses `http://127.0.0.1:5001/translate` as its LibreTransla
 4. Click **Translate**.
 5. Use **Copy** to copy the result or **Clear** to reset both panels.
 
+## Production Deployment
+
+Set `LIBRETRANSLATE_URL` to a publicly accessible LibreTranslate-compatible `/translate` endpoint.
+For local development, leave `LIBRETRANSLATE_URL` unset to use `http://127.0.0.1:5001/translate`.
+The hosting platform supplies `PORT`; Gunicorn starts the Flask application on that port.
+
+LibreTranslate is model-heavy and may not run reliably on Render's free web-service resources.
+A separately hosted LibreTranslate instance is recommended. Configure its public HTTPS URL, for example:
+
+```text
+https://your-libretranslate-service.onrender.com/translate
+```
+
+Do not use `127.0.0.1` or `localhost` in a deployed `LIBRETRANSLATE_URL` value.
+
+### Render
+
+1. Import this GitHub repository in Render.
+2. Apply the included `render.yaml` Blueprint, or create a Python Web Service.
+3. Use `pip install -r requirements.txt` as the build command.
+4. Use `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120` as the start command.
+5. Set `LIBRETRANSLATE_URL` to the public translation endpoint.
+6. Verify `/health` and make a translation request through the deployed website.
+
 ## CodeAlpha Internship Project
 
 Lingua was created as a Language Translation Tool project for the CodeAlpha internship program.

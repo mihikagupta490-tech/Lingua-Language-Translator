@@ -1,11 +1,16 @@
-
 from flask import Flask, render_template, request, jsonify
+import os
 import requests
 
 app = Flask(__name__)
 
-# Local LibreTranslate server
-API_URL = "http://127.0.0.1:5001/translate"
+# Local development default; Render sets LIBRETRANSLATE_URL in the environment.
+LIBRETRANSLATE_URL = os.getenv(
+    "LIBRETRANSLATE_URL",
+    "http://127.0.0.1:5001/translate"
+)
+
+IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("PORT"))
 
 LANGUAGES = {
     "english": "en", "en": "en",
@@ -38,10 +43,23 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/health")
+def health():
+    return jsonify({"status": "ok"})
+
+
 @app.route("/translate", methods=["POST"])
 def translate():
     try:
         data = request.get_json(silent=True) or {}
+
+        if IS_PRODUCTION and (
+            "127.0.0.1" in LIBRETRANSLATE_URL
+            or "localhost" in LIBRETRANSLATE_URL.lower()
+        ):
+            return jsonify({
+                "error": "The deployed translation service is not configured. Set LIBRETRANSLATE_URL to a public HTTPS endpoint."
+            }), 503
 
         text = str(data.get("text", "")).strip()
         source = get_language_code(data.get("source", "en"))
@@ -62,7 +80,6 @@ def translate():
                 "error": "Text is too long. Maximum 500 bytes."
             }), 400
 
-        # Send translation request to LibreTranslate
         payload = {
             "q": text,
             "source": source,
@@ -71,7 +88,7 @@ def translate():
         }
 
         response = requests.post(
-            API_URL,
+            LIBRETRANSLATE_URL,
             json=payload,
             timeout=90
         )
@@ -81,18 +98,11 @@ def translate():
         result = response.json()
         translated_text = result.get("translatedText", "").strip()
 
-        print("\n========== TRANSLATION DEBUG ==========")
-        print("Original:", text)
-        print("Languages:", source, "->", target)
-        print("LibreTranslate result:", translated_text)
-        print("======================================\n")
-
         if not translated_text:
             return jsonify({
-                "error": "No translation was returned."
+                "error": "The translation service returned no result."
             }), 502
 
-        # Keep the response format expected by script.js
         return jsonify({
             "translation": translated_text
         })
@@ -102,20 +112,19 @@ def translate():
             "error": "Translation timed out. Please try again."
         }), 504
 
-    except requests.exceptions.RequestException as error:
-        print("LibreTranslate connection error:", error)
-
+    except requests.exceptions.RequestException:
+        app.logger.exception("LibreTranslate connection error")
         return jsonify({
-            "error": "Could not connect to LibreTranslate. Make sure it is running on port 5001."
+            "error": "The translation service is unavailable. Please try again later."
         }), 502
 
-    except Exception as error:
-        print("Unexpected error:", error)
-
+    except Exception:
+        app.logger.exception("Unexpected translation error")
         return jsonify({
             "error": "Something went wrong. Please try again."
         }), 500
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port)
