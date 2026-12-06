@@ -107,7 +107,10 @@ Set `LIBRETRANSLATE_URL` to a publicly accessible LibreTranslate-compatible `/tr
 For local development, leave `LIBRETRANSLATE_URL` unset to use `http://127.0.0.1:5001/translate`.
 The hosting platform supplies `PORT`; Gunicorn starts the Flask application on that port.
 
-LibreTranslate is model-heavy and may not run reliably on Render's free web-service resources.
+LibreTranslate is model-heavy and may require more memory than Render's free web-service resources provide.
+The included `render.yaml` defines a separate `libretranslate/libretranslate:v1.10.0` Docker service with English and Hindi loaded.
+Persistent model storage requires a paid Render persistent disk. Configure Lingua with the public LibreTranslate `/translate` URL.
+
 A separately hosted LibreTranslate instance is recommended. Configure its public HTTPS URL, for example:
 
 ```text

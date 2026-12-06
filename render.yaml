@@ -11,3 +11,21 @@ services:
         value: 3.11.9
       - key: LIBRETRANSLATE_URL
         sync: false
+
+  - type: web
+    name: lingua-libretranslate
+    runtime: docker
+    plan: free
+    image:
+      url: libretranslate/libretranslate:v1.10.0
+    dockerCommand: libretranslate --host 0.0.0.0 --port 5000 --load-only en,hi
+    healthCheckPath: /languages
+    envVars:
+      - key: LT_HOST
+        value: 0.0.0.0
+      - key: LT_PORT
+        value: 5000
+      - key: LT_LOAD_ONLY
+        value: en,hi
+      - key: LT_CHAR_LIMIT
+        value: 500
