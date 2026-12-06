@@ -125,6 +125,12 @@ Do not use `127.0.0.1` or `localhost` in a deployed `LIBRETRANSLATE_URL` value.
 5. Set `LIBRETRANSLATE_URL` to the public translation endpoint.
 6. Verify `/health` and make a translation request through the deployed website.
 
+Lingua is deployed at:
+
+```text
+https://lingua-language-translator.onrender.com/
+```
+
 ## CodeAlpha Internship Project
 
 Lingua was created as a Language Translation Tool project for the CodeAlpha internship program.
